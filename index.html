@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gym Progress Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body class="min-h-screen bg-gray-100 text-gray-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useMemo, useState } = React;
+
+      function GymProgressTracker() {
+        const [workouts, setWorkouts] = useState([
+          { id: 1, exercise: 'Bench Press', reps: 10, weight: 80, date: 'Mon' },
+          { id: 2, exercise: 'Squat', reps: 8, weight: 100, date: 'Tue' },
+          { id: 3, exercise: 'Deadlift', reps: 5, weight: 120, date: 'Wed' },
+          { id: 4, exercise: 'Shoulder Press', reps: 12, weight: 45, date: 'Thu' },
+          { id: 5, exercise: 'Pull Ups', reps: 15, weight: 0, date: 'Fri' },
+        ]);
+
+        const [search, setSearch] = useState('');
+        const [selectedView, setSelectedView] = useState('Monthly');
+        const [showForm, setShowForm] = useState(false);
+
+        const [goals, setGoals] = useState([
+          { id: 1, title: 'Water Intake', description: '4L Target', completed: false },
+          { id: 2, title: 'Protein Goal', description: '150g Daily', completed: false },
+          { id: 3, title: 'Workout Complete', description: 'Chest Day', completed: false },
+        ]);
+
+        const [newGoal, setNewGoal] = useState({ title: '', description: '' });
+        const [newWorkout, setNewWorkout] = useState({ exercise: '', reps: '', weight: '', date: '' });
+
+        const bodyWeightProgress = [
+          { week: 'Week 1', weight: 56 },
+          { week: 'Week 2', weight: 56.5 },
+          { week: 'Week 3', weight: 57 },
+          { week: 'Week 4', weight: 57.8 },
+          { week: 'Week 5', weight: 58.2 },
+        ];
+
+        const personalRecords = [
+          { lift: 'Bench Press', pr: '100 kg', progress: 70 },
+          { lift: 'Squat', pr: '140 kg', progress: 80 },
+          { lift: 'Deadlift', pr: '180 kg', progress: 90 },
+        ];
+
+        const filteredWorkouts = useMemo(() => {
+          return workouts.filter((workout) =>
+            workout.exercise.toLowerCase().includes(search.toLowerCase())
+          );
+        }, [search, workouts]);
+
+        const handleAddWorkout = () => {
+          const reps = Number(newWorkout.reps);
+          const weight = Number(newWorkout.weight);
+
+          if (
+            !newWorkout.exercise.trim() ||
+            !newWorkout.date.trim() ||
+            Number.isNaN(reps) ||
+            Number.isNaN(weight) ||
+            reps <= 0 ||
+            weight < 0
+          ) {
+            alert('Please enter valid workout details');
+            return;
+          }
+
+          setWorkouts((previous) => [
+            {
+              id: Date.now(),
+              exercise: newWorkout.exercise.trim(),
+              reps,
+              weight,
+              date: newWorkout.date.trim(),
+            },
+            ...previous,
+          ]);
+
+          setNewWorkout({ exercise: '', reps: '', weight: '', date: '' });
+          setShowForm(false);
+        };
+
+        const handleAddGoal = () => {
+          if (!newGoal.title.trim() || !newGoal.description.trim()) {
+            alert('Please fill all goal fields');
+            return;
+          }
+
+          setGoals((previous) => [
+            ...previous,
+            {
+              id: Date.now(),
+              title: newGoal.title.trim(),
+              description: newGoal.description.trim(),
+              completed: false,
+            },
+          ]);
+
+          setNewGoal({ title: '', description: '' });
+        };
+
+        const toggleGoalCompletion = (goalId) => {
+          setGoals((previous) =>
+            previous.map((goal) =>
+              goal.id === goalId ? { ...goal, completed: !goal.completed } : goal
+            )
+          );
+        };
+
+        const deleteGoal = (goalId) => {
+          setGoals((previous) => previous.filter((goal) => goal.id !== goalId));
+        };
+
+        return (
+          <div className="min-h-screen bg-gray-100 text-gray-900 p-3 sm:p-5 lg:p-6">
+            <div className="max-w-7xl mx-auto">
+              <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-4 mb-8">
+                <div>
+                  <h1 className="text-3xl sm:text-4xl font-bold leading-tight">Gym Progress Tracker</h1>
+                  <p className="text-gray-600 mt-2 text-sm sm:text-base">
+                    Track workouts, monitor strength, and visualize your progress.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowForm((previous) => !previous)}
+                  className="w-full sm:w-auto bg-black text-white px-6 py-3 rounded-2xl shadow-lg hover:scale-105 active:scale-95 transition"
+                >
+                  {showForm ? 'Close Form' : '+ Add Workout'}
+                </button>
+              </div>
+
+              {showForm && (
+                <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-md mb-8">
+                  <h2 className="text-2xl font-bold mb-5">Add New Workout</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <input
+                      type="text"
+                      placeholder="Exercise"
+                      value={newWorkout.exercise}
+                      onChange={(event) => setNewWorkout((previous) => ({ ...previous, exercise: event.target.value }))}
+                      className="border rounded-2xl px-4 py-3"
+                    />
+                    <input
+                      type="number"
+                      min="1"
+                      placeholder="Reps"
+                      value={newWorkout.reps}
+                      onChange={(event) => setNewWorkout((previous) => ({ ...previous, reps: event.target.value }))}
+                      className="border rounded-2xl px-4 py-3"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Weight"
+                      value={newWorkout.weight}
+                      onChange={(event) => setNewWorkout((previous) => ({ ...previous, weight: event.target.value }))}
+                      className="border rounded-2xl px-4 py-3"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Day"
+                      value={newWorkout.date}
+                      onChange={(event) => setNewWorkout((previous) => ({ ...previous, date: event.target.value }))}
+                      className="border rounded-2xl px-4 py-3"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddWorkout}
+                    className="mt-5 bg-black text-white px-6 py-3 rounded-2xl hover:opacity-90 transition w-full sm:w-auto"
+                  >
+                    Save Workout
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
+                <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-md">
+                  <h2 className="text-lg font-semibold text-gray-600">Current Weight</h2>
+                  <p className="text-3xl sm:text-4xl font-bold mt-2">58.2 kg</p>
+                  <p className="text-green-600 mt-2">+2.2 kg this month</p>
+                </div>
+                <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-md">
+                  <h2 className="text-lg font-semibold text-gray-600">Total Workouts</h2>
+                  <p className="text-3xl sm:text-4xl font-bold mt-2">{workouts.length}</p>
+                  <p className="text-blue-600 mt-2">Consistent training</p>
+                </div>
+                <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-md">
+                  <h2 className="text-lg font-semibold text-gray-600">Calories Goal</h2>
+                  <p className="text-3xl sm:text-4xl font-bold mt-2">3200</p>
+                  <p className="text-orange-600 mt-2">Bulking Phase</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
+                <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-md overflow-hidden">
+                  <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-4">
+                    <h2 className="text-xl sm:text-2xl font-bold">Workout History</h2>
+                    <input
+                      type="text"
+                      placeholder="Search exercise"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      className="border rounded-xl px-4 py-2 w-full sm:w-64"
+                    />
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full text-left border-collapse text-sm sm:text-base">
+                      <thead>
+                        <tr className="border-b">
+                          <th className="py-3 pr-4">Exercise</th>
+                          <th className="py-3 pr-4">Reps</th>
+                          <th className="py-3 pr-4">Weight</th>
+                          <th className="py-3">Day</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredWorkouts.length > 0 ? (
+                          filteredWorkouts.map((workout) => (
+                            <tr key={workout.id} className="border-b hover:bg-gray-50 transition">
+                              <td className="py-3 font-medium pr-4 whitespace-nowrap">{workout.exercise}</td>
+                              <td className="py-3 pr-4">{workout.reps}</td>
+                              <td className="py-3 pr-4">{workout.weight} kg</td>
+                              <td className="py-3">{workout.date}</td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan="4" className="py-6 text-center text-gray-500">No workouts found.</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-md">
+                  <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6">
+                    <h2 className="text-xl sm:text-2xl font-bold">Body Weight Progress</h2>
+                    <select
+                      value={selectedView}
+                      onChange={(event) => setSelectedView(event.target.value)}
+                      className="border rounded-xl px-3 py-2"
+                    >
+                      <option value="Monthly">Monthly</option>
+                      <option value="Weekly">Weekly</option>
+                      <option value="Yearly">Yearly</option>
+                    </select>
+                  </div>
+                  <div className="h-72 sm:h-80 flex items-end gap-2 sm:gap-4">
+                    {bodyWeightProgress.map((item) => (
+                      <div key={item.week} className="flex flex-col items-center w-full">
+                        <div
+                          className="bg-black rounded-t-2xl w-full transition-all duration-300 hover:opacity-80"
+                          style={{ height: `${item.weight * 4}px` }}
+                        />
+                        <p className="mt-2 text-xs sm:text-sm font-medium text-center">{item.week}</p>
+                        <p className="text-[10px] sm:text-xs text-gray-500">{item.weight}kg</p>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-sm text-gray-500 mt-4">Current View: {selectedView}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-8">
+                <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-md xl:col-span-2">
+                  <h2 className="text-xl sm:text-2xl font-bold mb-6">Strength Analytics</h2>
+                  <div className="space-y-6">
+                    {personalRecords.map((record) => (
+                      <div key={record.lift}>
+                        <div className="flex justify-between mb-2 gap-4">
+                          <p className="font-medium">{record.lift}</p>
+                          <p className="font-bold whitespace-nowrap">{record.pr}</p>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-4">
+                          <div
+                            className="bg-black h-4 rounded-full transition-all duration-500"
+                            style={{ width: `${record.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-md">
+                  <h2 className="text-xl sm:text-2xl font-bold mb-4">Today's Goals</h2>
+                  <div className="flex flex-col gap-3 mb-5">
+                    <input
+                      type="text"
+                      placeholder="Goal title"
+                      value={newGoal.title}
+                      onChange={(event) => setNewGoal((previous) => ({ ...previous, title: event.target.value }))}
+                      className="border rounded-2xl px-4 py-3"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Goal description"
+                      value={newGoal.description}
+                      onChange={(event) => setNewGoal((previous) => ({ ...previous, description: event.target.value }))}
+                      className="border rounded-2xl px-4 py-3"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddGoal}
+                      className="bg-black text-white py-3 rounded-2xl hover:opacity-90 transition"
+                    >
+                      + Add Goal
+                    </button>
+                  </div>
+                  <div className="space-y-4 max-h-[350px] overflow-y-auto pr-1">
+                    {goals.map((goal) => (
+                      <div
+                        key={goal.id}
+                        className="flex items-center justify-between bg-gray-100 p-4 rounded-2xl gap-4"
+                      >
+                        <div>
+                          <p className={`font-medium ${goal.completed ? 'line-through text-gray-400' : ''}`}>
+                            {goal.title}
+                          </p>
+                          <p className="text-sm text-gray-500">{goal.description}</p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={goal.completed}
+                            onChange={() => toggleGoalCompletion(goal.id)}
+                            className="w-5 h-5"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => deleteGoal(goal.id)}
+                            className="text-red-500 font-bold text-lg hover:scale-110 transition"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-md mb-8">
+                <h2 className="text-xl sm:text-2xl font-bold mb-6">AI Fitness Suggestions</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                  <div className="bg-gray-100 rounded-2xl p-5 hover:scale-105 transition">
+                    <h3 className="font-bold text-lg mb-2">Recovery Tip</h3>
+                    <p className="text-gray-600 text-sm sm:text-base">
+                      Sleep at least 7–8 hours to maximize muscle recovery and growth.
+                    </p>
+                  </div>
+                  <div className="bg-gray-100 rounded-2xl p-5 hover:scale-105 transition">
+                    <h3 className="font-bold text-lg mb-2">Nutrition Tip</h3>
+                    <p className="text-gray-600 text-sm sm:text-base">
+                      Increase your calorie intake by 250 calories for lean muscle gain.
+                    </p>
+                  </div>
+                  <div className="bg-gray-100 rounded-2xl p-5 hover:scale-105 transition">
+                    <h3 className="font-bold text-lg mb-2">Workout Tip</h3>
+                    <p className="text-gray-600 text-sm sm:text-base">
+                      Track progressive overload every week for better strength growth.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <footer className="text-center text-gray-500 py-6 text-sm sm:text-base">
+                Built for gym enthusiasts • Track reps • Track weights • Track progress
+              </footer>
+            </div>
+          </div>
+        );
+      }
+
+      const rootElement = document.getElementById('root');
+      const root = ReactDOM.createRoot(rootElement);
+      root.render(<GymProgressTracker />);
+    </script>
+  </body>
+</html>
